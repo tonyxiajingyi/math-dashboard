@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>三年级数学学习KPI Dashboard</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <header>
+    <h1>三年级数学学习KPI Dashboard</h1>
+    <p class="subtitle">记录成绩｜定位弱项｜整理错题｜生成练习计划</p>
+  </header>
+
+  <main>
+    <!-- KPI Cards -->
+    <section id="kpi" aria-label="关键指标">
+      <div class="card">
+        <h3>平均分</h3>
+        <p class="big" id="avgScore">—</p>
+      </div>
+      <div class="card">
+        <h3>最近一次得分</h3>
+        <p class="big" id="lastScore">—</p>
+      </div>
+      <div class="card">
+        <h3>整体错题率</h3>
+        <p class="big" id="errorRate">—</p>
+      </div>
+      <div class="card">
+        <h3>练习完成度</h3>
+        <p class="big" id="practiceProgress">—</p>
+      </div>
+    </section>
+
+    <!-- Score Trend -->
+    <section>
+      <h2>成绩趋势（最近10次）</h2>
+      <canvas id="trendChart" width="800" height="260" aria-label="成绩趋势图"></canvas>
+    </section>
+
+    <!-- Knowledge Mastery -->
+    <section>
+      <h2>知识点掌握度</h2>
+      <div id="masteryList" class="grid"></div>
+      <div class="note">根据录入的成绩分项和错题归类，自动计算各知识点掌握度与弱项。</div>
+    </section>
+
+    <!-- Weak Areas -->
+    <section>
+      <h2>Top 3 弱项</h2>
+      <ol id="topWeakAreas"></ol>
+    </section>
+
+    <hr/>
+
+    <!-- Data Entry: Score -->
+    <section>
+      <h2>录入成绩</h2>
+      <form id="scoreForm">
+        <div class="form-row">
+          <label>日期：</label>
+          <input type="date" name="date" required/>
+        </div>
+        <div class="form-row">
+          <label>考试/测验名称：</label>
+          <input type="text" name="title" placeholder="期中测验/课堂小测" required/>
+        </div>
+        <div class="form-row">
+          <label>总分：</label>
+          <input type="number" name="total" min="1" max="200" value="100" required/>
+        </div>
+        <div class="form-row">
+          <label>得分：</label>
+          <input type="number" name="score" min="0" max="200" required/>
+        </div>
+        <div class="form-row">
+          <label>知识点分项（可选，逗号分隔）：</label>
+          <input type="text" name="topics" placeholder="口算,乘法口诀,单位换算,分数的初步认识"/>
+          <small>用于计算各知识点掌握度；不填也可用错题归类计算。</small>
+        </div>
+        <button type="submit">添加成绩</button>
+      </form>
+
+      <table class="table" id="scoreTable" aria-label="成绩记录表">
+        <thead>
+          <tr>
+            <th>日期</th><th>名称</th><th>得分/总分</th><th>知识点</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Data Entry: Wrong Questions -->
+    <section>
+      <h2>错题整理</h2>
+      <form id="errorForm">
+        <div class="form-row">
+          <label>题目来源：</label>
+          <input type="text" name="source" placeholder="某卷第12题/练习册P23-5" required/>
+        </div>
+        <div class="form-row">
+          <label>知识点：</label>
+          <input type="text" name="topic" placeholder="乘法竖式/单位换算/长方形周长" required/>
+        </div>
+        <div class="form-row">
+          <label>错误原因：</label>
+          <input type="text" name="reason" placeholder="审题不仔细/进位错误/概念不清" required/>
+        </div>
+        <div class="form-row">
+          <label>改正要点：</label>
+          <input type="text" name="fix" placeholder="列式要写单位；先统一单位再计算" required/>
+        </div>
+        <div class="form-row">
+          <label>是否复练完成：</label>
+          <select name="done">
+            <option value="false" selected>未完成</option>
+            <option value="true">已完成</option>
+          </select>
+        </div>
+        <button type="submit">加入错题本</button>
+      </form>
+
+      <div class="filters">
+        <input type="text" id="filterTopic" placeholder="按知识点筛选"/>
+        <select id="filterDone">
+          <option value="">全部</option>
+          <option value="false">未完成</option>
+          <option value="true">已完成</option>
+        </select>
+      </div>
+
+      <table class="table" id="errorTable" aria-label="错题本">
+        <thead>
+          <tr>
+            <th>来源</th><th>知识点</th><th>错误原因</th><th>改正要点</th><th>复练</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- Practice Plan -->
+    <section>
+      <h2>练习计划（基于弱项）</h2>
+      <div class="plan-controls">
+        <button id="generatePlan">生成10题练习清单</button>
+        <button id="clearPlan">清空练习清单</button>
+      </div>
+      <ul id="practiceList" class="practice-list"></ul>
+      <div class="note">清单项可写“题号/链接/题型”，完成后打勾；用来执行每日20分钟训练。</div>
+    </section>
+
+    <!-- Data Management -->
+    <section>
+      <h2>数据管理</h2>
+      <div class="data-controls">
+        <button id="exportData">导出数据（JSON）</button>
+        <input type="file" id="importFile" accept=".json"/>
+        <button id="importData">导入数据</button>
+        <button id="resetData" class="danger">重置所有数据</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Made for Jingyi · 本地存储 · 适配移动端</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
